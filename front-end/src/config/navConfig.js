@@ -30,6 +30,7 @@ export const navGroups = [
     id: 'reports',
     label: 'Reports',
     items: [
+      { label: 'Monthly tally', path: '/page/monthlyTally', title: 'Monthly Tally', icon: AssessmentIcon },
       { label: 'Expense details', path: '/page/expenseDetails', title: 'Expense Details', icon: AssessmentIcon },
       { label: 'Construction details', path: '/page/expenseDetails/construction', title: 'Construction Details', icon: AssessmentIcon },
       { label: 'Income details', path: '/page/incomeDetails', title: 'Income Details', icon: AssessmentIcon },

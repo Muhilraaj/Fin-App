@@ -109,21 +109,26 @@ func reportTransactionTotal(rows []map[string]interface{}, amountField string) f
 		}
 		delete(row, "CreatedAt")
 
-		var amount float64
-		switch value := row[amountField].(type) {
-		case float64:
-			amount = value
-		case int:
-			amount = float64(value)
-		case string:
-			amount, _ = strconv.ParseFloat(strings.TrimSpace(value), 64)
-		}
-		paise := math.Round(amount * 100)
-		if !math.IsNaN(paise) && !math.IsInf(totalPaise+paise, 0) {
-			totalPaise += paise
-		}
+		totalPaise = addTransactionPaise(totalPaise, row[amountField])
 	}
 	return totalPaise / 100
+}
+
+func addTransactionPaise(total float64, value interface{}) float64 {
+	var amount float64
+	switch value := value.(type) {
+	case float64:
+		amount = value
+	case int:
+		amount = float64(value)
+	case string:
+		amount, _ = strconv.ParseFloat(strings.TrimSpace(value), 64)
+	}
+	next := total + math.Round(amount*100)
+	if math.IsNaN(next) || math.IsInf(next, 0) {
+		return total
+	}
+	return next
 }
 
 func mutateTransaction(amountField string, getContainer func() string) gin.HandlerFunc {

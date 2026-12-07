@@ -3,54 +3,41 @@ package azcosmosapi
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"log"
-	"os"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
 )
 
-func ExecuteQuery(databaseid string, containerid string, queryString string, partition_key int) []map[string]interface{} {
-	endpoint := os.Getenv("Cosmos_DB_Endpoint")
-	key := os.Getenv("Cosmos_DB_Key")
-
-	cred, err := azcosmos.NewKeyCredential(key)
-	if err != nil {
-		log.Fatal("Failed to create a credential: ", err)
-	}
-
-	// Create a CosmosDB client
-	client, err := azcosmos.NewClientWithKey(endpoint, cred, nil)
-	if err != nil {
-		log.Fatal("Failed to create Azure Cosmos DB client: ", err)
-	}
-
-	container, _ := client.NewContainer(databaseid, containerid)
-	pk := azcosmos.NewPartitionKeyNumber(1)
-
-	queryPager := container.NewQueryItemsPager(queryString, pk, nil)
+func ExecuteQuery(databaseid string, containerid string, queryString string, _ int) []map[string]interface{} {
 	var result []map[string]interface{}
+	err := ForEachItem(context.Background(), databaseid, containerid, queryString, nil, func(item map[string]interface{}) {
+		result = append(result, item)
+	})
+	if err != nil {
+		panic(err)
+	}
+	return result
+}
 
-	for queryPager.More() {
-		queryResponse, err := queryPager.NextPage(context.Background())
+func ForEachItem(ctx context.Context, databaseID, containerID, query string, parameters []azcosmos.QueryParameter, visit func(map[string]interface{})) error {
+	container, err := cosmosContainer(databaseID, containerID)
+	if err != nil {
+		return err
+	}
+	pager := container.NewQueryItemsPager(query, partitionKey(), &azcosmos.QueryOptions{QueryParameters: parameters})
+	for pager.More() {
+		page, err := pager.NextPage(ctx)
 		if err != nil {
-			var responseErr *azcore.ResponseError
-			errors.As(err, &responseErr)
-			panic(err)
+			return err
 		}
-
-		for _, item := range queryResponse.Items {
-			var itemResponseBody map[string]interface{}
-			err = json.Unmarshal(item, &itemResponseBody)
-			result = append(result, itemResponseBody)
-			if err != nil {
-				panic(err)
+		for _, raw := range page.Items {
+			var item map[string]interface{}
+			if err := json.Unmarshal(raw, &item); err != nil {
+				return err
 			}
+			visit(item)
 		}
 	}
-
-	return result
+	return nil
 }
 
 func QueryHasItems(ctx context.Context, databaseID, containerID, query string, parameters []azcosmos.QueryParameter) (bool, error) {

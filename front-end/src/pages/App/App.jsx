@@ -8,6 +8,7 @@ import ExpenseDetails from '../Analytics/ExpenseDetails';
 import Home from '../Home/Home';
 import IncomeDetails from '../Analytics/IncomeDetails';
 import MonthlyTally from '../Analytics/MonthlyTally';
+import Analytics from '../Analytics/Analytics';
 import Assets from '../Assets/Assets';
 import ManageAssetLabels from '../Assets/ManageAssetLabels';
 import ConstructionExpenseForm from '../InputForm/ConstructionExpenseForm';
@@ -32,6 +33,7 @@ function App() {
           <Route path="/page/expenseDetails/construction" element={<ConstructionExpenseDetails />} />
           <Route path="/page/incomeDetails" element={<IncomeDetails />} />
           <Route path="/page/monthlyTally" element={<MonthlyTally />} />
+          <Route path="/page/analytics" element={<Analytics />} />
           <Route path="/page/assets" element={<Assets />} />
           <Route path="/page/manageAssetLabels" element={<ManageAssetLabels />} />
           <Route path="/page/manageLabels/expense" element={<ManageExpenseLabels />} />

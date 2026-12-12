@@ -4,6 +4,16 @@ Start the Go API and React development server on Windows. Always run the reverse
 
 Use Go, Node.js with npm, and Docker Desktop running Linux containers. Start each terminal from the repository root. Create `backend-api/local.settings.json` with your development settings under `Values` before starting the API. Signing in and working with transactions requires access to the configured Azure Cosmos DB and a MyFinApp account. Changes made through the app are saved to the configured database.
 
+## Explore income and expenses
+
+Open [Overview → Analytics](http://localhost:8081/page/analytics) after signing in. Select **Expenses** or **Income** to change the trend, category shares and detailed comparison together. Expand a category to see the underlying labels. **Biggest change (₹)** ranks categories by the absolute difference between the two periods, including categories that disappeared.
+
+Totals and trends use net amounts. The donut and breakdown calculate each share from positive entries before expense refunds or income reversals. Negative entries appear separately, including those in a category with positive entries. When there are no positive entries, shares are undefined. **Posted directly** accounts for entries recorded at the parent level alongside more specific labels.
+
+Dates follow Indian Standard Time. **Monthly** compares the selected month with the preceding month. For the current month the comparison stops on the same day of the preceding month or its last day if shorter. **YTD** compares January 1 through today's month and day in the selected year with the equivalent interval one year earlier. **Yearly** compares two completed calendar years.
+
+The read-only `GET /api/analytics` endpoint uses the existing transaction and label containers. It accepts `period=monthly&date=YYYY-MM`, `period=ytd&date=YYYY` or `period=yearly&date=YYYY`. All amounts in the response are in paise. Totals include construction costs and linked asset transactions. Entries without a matching label appear under **Uncategorised**.
+
 ## Set up Assets
 
 Create a dedicated Cosmos DB for NoSQL container in the configured Fact database with partition key path `/pk`. The API uses numeric partition value `1`. Set `Cosmos_DB_Assets_Container` in the `Values` section of `backend-api/local.settings.json` to its name, for example `Assets_Test`. Restart the Go API after changing settings. Set the same key in each deployed Function App, using a separate container per environment. Without this setting only the Assets feature is unavailable.

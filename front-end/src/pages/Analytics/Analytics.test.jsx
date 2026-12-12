@@ -47,6 +47,7 @@ test('selects Indian calendar periods and prevents forward navigation past the l
 
 test('explores expenses and income separately and drills down to subcategories', () => {
   render(<Analytics />);
+  expect(screen.getByText(/Expenses exclude construction costs/)).toBeInTheDocument();
   expect(screen.getByText('₹95,959.50')).toBeInTheDocument();
   expect(screen.getByText('Expense trend')).toBeInTheDocument();
   const table = within(screen.getByRole('table'));

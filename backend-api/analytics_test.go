@@ -91,6 +91,7 @@ func TestAnalyticsEndpoint(t *testing.T) {
 	t.Setenv("Cosmos_DB_Expense_Container", "Expenses")
 	t.Setenv("Cosmos_DB_Fact_Database", "Fact")
 	t.Setenv("Cosmos_DB_Dim_Database", "DIM")
+	const ranges = " FROM c WHERE ((c.Timestamp >= @start AND c.Timestamp < @end) OR (c.Timestamp >= @prevStart AND c.Timestamp < @prevEnd))"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		var query transactionTestQuery
@@ -105,12 +106,19 @@ func TestAnalyticsEndpoint(t *testing.T) {
 		case "/dbs/DIM/colls/Labels/docs":
 			fmt.Fprint(w, `{"Documents":[{"id":"1","L1":"Home","L2":"Rent","L3":"Flat"},{"id":"2","L1":"Home"}]}`)
 		case "/dbs/Fact/colls/Income/docs":
+			if query.Query != "SELECT c.Timestamp, c.Label_key, c.Income"+ranges {
+				t.Errorf("income should be filtered only by date: %s", query.Query)
+			}
 			want := []transactionTestParameter{{"@start", "2024-01-01"}, {"@end", "2025-01-01"}, {"@prevStart", "2023-01-01"}, {"@prevEnd", "2024-01-01"}}
 			if !reflect.DeepEqual(query.Parameters, want) {
 				t.Errorf("wrong date bounds: %+v", query.Parameters)
 			}
 			fmt.Fprint(w, `{"Documents":[{"Timestamp":"2024-01-01 00:00:00","Label_key":"1","Income":"100.50"},{"Timestamp":"2023-12-31 23:59:59","Label_key":"1","Income":75}]}`)
 		case "/dbs/Fact/colls/Expenses/docs":
+			const withoutConstruction = " AND (NOT IS_DEFINED(c.Custom) OR IS_NULL(c.Custom) OR c.Custom != 'Construction')"
+			if query.Query != "SELECT c.Timestamp, c.Label_key, c.Expense"+ranges+withoutConstruction {
+				t.Errorf("construction must be excluded from both expense periods: %s", query.Query)
+			}
 			if req.Header.Get("x-ms-continuation") == "" {
 				w.Header().Set("x-ms-continuation", "next")
 				fmt.Fprint(w, `{"Documents":[{"Timestamp":"2024-02-29 10:00:00","Label_key":"1","Expense":"10.11"}]}`)

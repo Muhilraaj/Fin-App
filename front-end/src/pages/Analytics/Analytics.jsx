@@ -116,7 +116,7 @@ function Dashboard({ report, daily, type, setType }) {
         </div>
         <CategoryTable key={type} breakdown={breakdown} expenses={expenses} />
       </div>
-      <p className="an-note">Dates use IST. Expenses include construction and asset purchases. Income includes asset sales.</p>
+      <p className="an-note">Dates use IST. Expenses exclude construction costs and include asset purchases. Income includes asset sales.</p>
     </>
   );
 }

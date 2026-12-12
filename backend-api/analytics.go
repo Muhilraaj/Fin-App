@@ -188,7 +188,11 @@ func (r *analyticsReport) load(ctx context.Context, field string, daily bool) er
 
 	// Bound both ranges independently so a partial YTD skips the unused months.
 	query := "SELECT c.Timestamp, c.Label_key, c." + field + " FROM c WHERE " +
-		"(c.Timestamp >= @start AND c.Timestamp < @end) OR (c.Timestamp >= @prevStart AND c.Timestamp < @prevEnd)"
+		"((c.Timestamp >= @start AND c.Timestamp < @end) OR (c.Timestamp >= @prevStart AND c.Timestamp < @prevEnd))"
+	if field == "Expense" {
+		// Apply to both periods. Ordinary expenses and asset purchases omit Custom.
+		query += " AND (NOT IS_DEFINED(c.Custom) OR IS_NULL(c.Custom) OR c.Custom != 'Construction')"
+	}
 	nextDay := func(date string) string {
 		day, _ := time.Parse(time.DateOnly, date)
 		return day.AddDate(0, 0, 1).Format(time.DateOnly)

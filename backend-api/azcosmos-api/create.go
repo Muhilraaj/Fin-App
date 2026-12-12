@@ -3,37 +3,26 @@ package azcosmosapi
 import (
 	"context"
 	"encoding/json"
-	"log"
-	"os"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 )
 
 func CreateItem(databaseid string, containerid string, item map[string]interface{}) error {
-	endpoint := os.Getenv("Cosmos_DB_Endpoint")
-	key := os.Getenv("Cosmos_DB_Key")
+	_, err := CreateDocument(context.Background(), databaseid, containerid, item)
+	return err
+}
 
-	cred, err := azcosmos.NewKeyCredential(key)
+func CreateDocument(ctx context.Context, databaseID, containerID string, item interface{}) (azcore.ETag, error) {
+	container, err := cosmosContainer(databaseID, containerID)
 	if err != nil {
-		log.Fatal("Failed to create a credential: ", err)
-	}
-
-	client, err := azcosmos.NewClientWithKey(endpoint, cred, nil)
-	if err != nil {
-		log.Fatal("Failed to create Azure Cosmos DB client: ", err)
-	}
-
-	container, err := client.NewContainer(databaseid, containerid)
-	if err != nil {
-		return err
+		return "", err
 	}
 
 	marshalled, err := json.Marshal(item)
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	pk := azcosmos.NewPartitionKeyNumber(1)
-	_, err = container.CreateItem(context.Background(), pk, marshalled, nil)
-	return err
+	response, err := container.CreateItem(ctx, partitionKey(), marshalled, nil)
+	return response.ETag, err
 }

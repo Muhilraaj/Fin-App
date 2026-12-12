@@ -104,7 +104,7 @@ func reportTransactionTotal(rows []map[string]interface{}, amountField string) f
 	now := time.Now()
 	var totalPaise float64
 	for _, row := range rows {
-		if deadline, editable := currentEditDeadline(row["CreatedAt"], now); editable {
+		if deadline, editable := currentEditDeadline(row["CreatedAt"], now); editable && row["AssetId"] == nil {
 			row["editExpiresAt"] = deadline.UTC().Format(time.RFC3339Nano)
 		}
 		delete(row, "CreatedAt")
@@ -154,6 +154,10 @@ func mutateTransaction(amountField string, getContainer func() string) gin.Handl
 		item, version, err := azcosmosapi.ReadItem(ctx, database, container, id)
 		if err != nil {
 			writeTransactionStoreError(c, err)
+			return
+		}
+		if item["AssetId"] != nil {
+			c.JSON(http.StatusConflict, gin.H{"error": "This transaction belongs to an asset and cannot be changed independently."})
 			return
 		}
 		deadline, editable := currentEditDeadline(item["CreatedAt"], time.Now())
@@ -285,8 +289,7 @@ func readTransactionReference(c *gin.Context, container, id, name string) (map[s
 	if err == nil {
 		return item, true
 	}
-	var response *azcore.ResponseError
-	if errors.As(err, &response) && response.StatusCode == http.StatusNotFound {
+	if cosmosStatus(err) == http.StatusNotFound {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "choose a valid " + name})
 	} else {
 		writeTransactionStoreError(c, err)
@@ -306,21 +309,24 @@ func writeTransactionDuplicate(c *gin.Context) {
 	c.JSON(http.StatusConflict, gin.H{"error": "a transaction with these date, time, and category details already exists"})
 }
 
-func writeTransactionStoreError(c *gin.Context, err error) {
+func cosmosStatus(err error) int {
 	var response *azcore.ResponseError
 	if errors.As(err, &response) {
-		switch response.StatusCode {
-		case http.StatusNotFound:
-			c.JSON(http.StatusNotFound, gin.H{"error": "transaction not found"})
-			return
-		case http.StatusConflict:
-			writeTransactionDuplicate(c)
-			return
-		case http.StatusPreconditionFailed:
-			writeTransactionConflict(c)
-			return
-		}
+		return response.StatusCode
 	}
-	log.Printf("transaction write or read failed: %v", err)
-	c.JSON(http.StatusInternalServerError, gin.H{"error": "could not access the transaction"})
+	return 0
+}
+
+func writeTransactionStoreError(c *gin.Context, err error) {
+	switch cosmosStatus(err) {
+	case http.StatusNotFound:
+		c.JSON(http.StatusNotFound, gin.H{"error": "transaction not found"})
+	case http.StatusConflict:
+		writeTransactionDuplicate(c)
+	case http.StatusPreconditionFailed:
+		writeTransactionConflict(c)
+	default:
+		log.Printf("transaction write or read failed: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not access the transaction"})
+	}
 }

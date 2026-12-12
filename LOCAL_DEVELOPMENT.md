@@ -4,6 +4,24 @@ Start the Go API and React development server on Windows. Always run the reverse
 
 Use Go, Node.js with npm, and Docker Desktop running Linux containers. Start each terminal from the repository root. Create `backend-api/local.settings.json` with your development settings under `Values` before starting the API. Signing in and working with transactions requires access to the configured Azure Cosmos DB and a MyFinApp account. Changes made through the app are saved to the configured database.
 
+## Set up Assets
+
+Create a dedicated Cosmos DB for NoSQL container in the configured Fact database with partition key path `/pk`. The API uses numeric partition value `1`. Set `Cosmos_DB_Assets_Container` in the `Values` section of `backend-api/local.settings.json` to its name, for example `Assets_Test`. Restart the Go API after changing settings. Set the same key in each deployed Function App, using a separate container per environment. Without this setting only the Assets feature is unavailable.
+
+Create `Assets_Label_Dev` in the DIM database with partition key `/pk`. This is the default when using `Label_Dev`. For other environments set `Cosmos_DB_Asset_Label_Container` to the corresponding dedicated container. The first authenticated request for labels initializes a single versioned `asset-labels` settings document with Gold, Equity, Bond and Land. Subsequent requests preserve your edits.
+
+In [Settings → Asset labels](http://localhost:8081/page/manageAssetLabels), configure each type's unit, detail fields and default expense and income labels. For each detail, select **Value** for free text with an optional example, or **Dropdown** and enter one choice per line. Purchases require an active expense default. Sales require an active income default. Changes apply to future entries. Pending entries retain their original posting details.
+
+Use **Required on purchase** to decide which details buyers must enter when starting a holding. The defaults are Purity and Form for Gold, Ticker and Exchange for Equity, Issuer for Bond, and Plot number for Land. Existing holdings can still be bought or sold when a newly required field is missing. Rename a detail in place to keep its link to existing holdings. Removing it and adding a new field gives it a new ID.
+
+In [Reports → Assets](http://localhost:8081/page/assets), **Add asset** and **Buy** open the purchase form. Choose the asset type and enter details, quantity, total price, fees, date and recipient. The first purchase creates the holding. Matching type, unit and details share an average cost. Use distinct details for separate investments, such as different equity tickers. Use Buy on an existing card to add to that specific holding. Sales post proceeds less fees to Income. Purchases post cost including fees to Expense. Monthly Tally includes these amounts for dates in its reporting period. Avoid re-entering existing gold transactions that will be linked later.
+
+The dashboard calculates remaining cost and realised profit using weighted average cost in transaction date order (IST). Entries at the same time use insertion order. Backdated trades can change later gains. Each asset stores its trade history in one document, intended for personal holdings with occasional trades.
+
+Under **Assets → History**, select **Edit** or **Delete** within seven days of the original save. Edits can change the date, quantity, amount, fees, note and purchase recipient. Deleting a trade also deletes its linked expense or income. Both actions recalculate later sales and are blocked if a sale would exceed the quantity held. Deleting the last trade removes the holding. Linked entries remain read-only in the cash reports.
+
+If a save is interrupted, refresh Assets and use **Finish transaction** on the pending entry. If another cash entry took the same timestamp, label and purchase recipient, the app cancels the pending change. Check the cash report before recording the trade again. Cash reports can reflect an interrupted write before the holding is updated.
+
 ## Start everything from one terminal
 
 Run this from a Windows PowerShell with access to Docker Desktop.

@@ -1,4 +1,5 @@
 import HomeIcon from '@mui/icons-material/Home';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import ConstructionIcon from '@mui/icons-material/Construction';
 import PaymentsIcon from '@mui/icons-material/Payments';
@@ -31,6 +32,7 @@ export const navGroups = [
     label: 'Reports',
     items: [
       { label: 'Monthly tally', path: '/page/monthlyTally', title: 'Monthly Tally', icon: AssessmentIcon },
+      { label: 'Assets', path: '/page/assets', title: 'Assets', icon: AccountBalanceWalletIcon },
       { label: 'Expense details', path: '/page/expenseDetails', title: 'Expense Details', icon: AssessmentIcon },
       { label: 'Construction details', path: '/page/expenseDetails/construction', title: 'Construction Details', icon: AssessmentIcon },
       { label: 'Income details', path: '/page/incomeDetails', title: 'Income Details', icon: AssessmentIcon },
@@ -42,6 +44,7 @@ export const navGroups = [
     items: [
       { label: 'Expense labels', path: '/page/manageLabels/expense', title: 'Expense Labels', icon: LabelIcon },
       { label: 'Income labels', path: '/page/manageLabels/income', title: 'Income Labels', icon: LabelIcon },
+      { label: 'Asset labels', path: '/page/manageAssetLabels', title: 'Asset Labels', icon: LabelIcon },
       { label: 'On-behalf', path: '/page/manageOnBehalf', title: 'On-Behalf', icon: PeopleIcon },
     ],
   },

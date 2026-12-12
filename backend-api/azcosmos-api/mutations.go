@@ -66,56 +66,89 @@ func ReplaceItemIfMatch(ctx context.Context, databaseid, containerid string, ite
 
 // MoveItemIfMatch changes the document ID without releasing its old ID on failure.
 func MoveItemIfMatch(ctx context.Context, databaseid, containerid, oldID string, item map[string]interface{}, version azcore.ETag) error {
+	return ApplyItemBatch(ctx, databaseid, containerid, oldID, item, version, nil)
+}
+
+// ApplyItemBatch commits a cash change and its optional receipt in one partition.
+// A duplicate receipt makes the whole batch fail.
+func ApplyItemBatch(ctx context.Context, databaseid, containerid, oldID string, item map[string]interface{}, version azcore.ETag, receipt interface{}) error {
 	container, err := cosmosContainer(databaseid, containerid)
-	if err != nil {
-		return err
-	}
-	marshalled, err := json.Marshal(item)
 	if err != nil {
 		return err
 	}
 	batch := container.NewTransactionalBatch(partitionKey())
-	batch.DeleteItem(oldID, &azcosmos.TransactionalBatchItemOptions{IfMatchETag: &version})
-	batch.CreateItem(marshalled, nil)
+	if receipt != nil {
+		body, err := json.Marshal(receipt)
+		if err != nil {
+			return err
+		}
+		batch.CreateItem(body, nil)
+	}
+	options := &azcosmos.TransactionalBatchItemOptions{IfMatchETag: &version}
+	replace := oldID != "" && item["id"] == oldID
+	if oldID != "" && !replace {
+		batch.DeleteItem(oldID, options)
+	}
+	if item != nil {
+		body, err := json.Marshal(item)
+		if err != nil {
+			return err
+		}
+		if replace {
+			batch.ReplaceItem(oldID, body, options)
+		} else {
+			batch.CreateItem(body, nil)
+		}
+	}
 	return executeBatch(ctx, container, batch)
 }
 
 func replaceItem(ctx context.Context, databaseid, containerid string, item map[string]interface{}, options *azcosmos.ItemOptions) error {
-	container, err := cosmosContainer(databaseid, containerid)
-	if err != nil {
-		return err
-	}
-
 	id, ok := item["id"].(string)
 	if !ok {
 		return errors.New("ReplaceItem: missing string id")
 	}
-
-	marshalled, err := json.Marshal(item)
-	if err != nil {
-		return err
-	}
-
-	_, err = container.ReplaceItem(ctx, partitionKey(), id, marshalled, options)
+	_, err := replaceDocument(ctx, databaseid, containerid, id, item, options)
 	return err
 }
 
-func ReadItem(ctx context.Context, databaseid, containerid, id string) (map[string]interface{}, azcore.ETag, error) {
+func ReplaceDocumentIfMatch(ctx context.Context, databaseID, containerID, id string, item interface{}, version azcore.ETag) (azcore.ETag, error) {
+	return replaceDocument(ctx, databaseID, containerID, id, item, &azcosmos.ItemOptions{IfMatchEtag: &version})
+}
+
+func replaceDocument(ctx context.Context, databaseid, containerid, id string, item interface{}, options *azcosmos.ItemOptions) (azcore.ETag, error) {
 	container, err := cosmosContainer(databaseid, containerid)
 	if err != nil {
-		return nil, "", err
+		return "", err
+	}
+
+	marshalled, err := json.Marshal(item)
+	if err != nil {
+		return "", err
+	}
+
+	response, err := container.ReplaceItem(ctx, partitionKey(), id, marshalled, options)
+	return response.ETag, err
+}
+
+func ReadItem(ctx context.Context, databaseid, containerid, id string) (map[string]interface{}, azcore.ETag, error) {
+	var item map[string]interface{}
+	version, err := ReadDocument(ctx, databaseid, containerid, id, &item)
+	return item, version, err
+}
+
+func ReadDocument(ctx context.Context, databaseid, containerid, id string, target interface{}) (azcore.ETag, error) {
+	container, err := cosmosContainer(databaseid, containerid)
+	if err != nil {
+		return "", err
 	}
 	response, err := container.ReadItem(ctx, partitionKey(), id, nil)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 	decoder := json.NewDecoder(bytes.NewReader(response.Value))
 	decoder.UseNumber()
-	var item map[string]interface{}
-	if err := decoder.Decode(&item); err != nil {
-		return nil, "", err
-	}
-	return item, response.ETag, nil
+	return response.ETag, decoder.Decode(target)
 }
 
 // ReplaceItemsBatch atomically replaces multiple items in the same partition (pk=1).

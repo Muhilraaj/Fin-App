@@ -25,8 +25,22 @@ func IncomeContainer() string {
 	return envOrDefault("Cosmos_DB_Income_Container", "Income_Test")
 }
 
+func AssetsContainer() string {
+	// Development and production can share a Fact database. A shared fallback
+	// could finish a pending trade in the wrong environment's cash container.
+	return os.Getenv("Cosmos_DB_Assets_Container")
+}
+
 func LabelContainer() string {
 	return envOrDefault("Cosmos_DB_Label_Container", "Label_Dev")
+}
+
+func AssetLabelContainer() string {
+	fallback := ""
+	if LabelContainer() == "Label_Dev" {
+		fallback = "Assets_Label_Dev"
+	}
+	return envOrDefault("Cosmos_DB_Asset_Label_Container", fallback)
 }
 
 func IncomeLabelContainer() string {

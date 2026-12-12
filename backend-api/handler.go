@@ -27,7 +27,7 @@ func getUser(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, make(map[string]interface{}))
 		return
 	}
-	var result = cosmosconfig.QueryOnBehalf("SELECT c['On-Behalf'],c['id'] as userKey FROM c")
+	var result = cosmosconfig.QueryOnBehalf("SELECT c['On-Behalf'], c.Relationship, c.id AS userKey FROM c")
 	c.Header("Access-Control-Allow-Origin", "*")
 	c.Header("Access-Control-Allow-Methods", "GET")
 	c.Header("Access-Control-Allow-Headers", "Content-Type")
@@ -348,11 +348,11 @@ func getExpense(c *gin.Context) {
 		return
 	}
 	var filters = c.Request.URL.Query()
-	var expenseQuery = "SELECT c.Expense, c.Expense_Note, c.Label_key, c.User_key, c.Timestamp, c.CreatedAt, c.id AS transactionId, c.Label_key AS labelId, c.User_key AS onBehalfId, c._etag AS version FROM c"
+	var expenseQuery = "SELECT c.Expense, c.Expense_Note, c.Label_key, c.User_key, c.Timestamp, c.CreatedAt, c.AssetId, c.id AS transactionId, c.Label_key AS labelId, c.User_key AS onBehalfId, c._etag AS version FROM c WHERE IS_DEFINED(c.Label_key)"
 	if v := filters["custom"]; v != nil {
-		expenseQuery = fmt.Sprintf("%s WHERE c.Custom = '%s'", expenseQuery, v[0])
+		expenseQuery = fmt.Sprintf("%s AND c.Custom = '%s'", expenseQuery, v[0])
 	} else {
-		expenseQuery = fmt.Sprintf("%s WHERE NOT IS_DEFINED(c['Custom'])", expenseQuery)
+		expenseQuery = fmt.Sprintf("%s AND NOT IS_DEFINED(c['Custom'])", expenseQuery)
 	}
 	var labelQuery = "SELECT c['id'],c['L1'],c['L2'],c['L3'] FROM c"
 	var flagExpenseQuery = false
@@ -404,7 +404,7 @@ func getIncome(c *gin.Context) {
 		return
 	}
 	var filters = c.Request.URL.Query()
-	var incomeQuery = "SELECT c.Income, c.Income_Note, c.Label_key, c.Timestamp, c.CreatedAt, c.id AS transactionId, c.Label_key AS labelId, c._etag AS version FROM c"
+	var incomeQuery = "SELECT c.Income, c.Income_Note, c.Label_key, c.Timestamp, c.CreatedAt, c.AssetId, c.id AS transactionId, c.Label_key AS labelId, c._etag AS version FROM c WHERE IS_DEFINED(c.Label_key)"
 	var labelQuery = "SELECT c['id'],c['L1'],c['L2'],c['L3'] FROM c"
 	//add filter to the query
 	if v := filters["monthYear"]; v != nil {
@@ -413,7 +413,7 @@ func getIncome(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "monthYear must be a valid month in YYYYMM format"})
 			return
 		}
-		incomeQuery = fmt.Sprintf("%s WHERE c.Timestamp >= '%s' AND c.Timestamp < '%s'", incomeQuery, month.Format("2006-01-02"), month.AddDate(0, 1, 0).Format("2006-01-02"))
+		incomeQuery = fmt.Sprintf("%s AND c.Timestamp >= '%s' AND c.Timestamp < '%s'", incomeQuery, month.Format("2006-01-02"), month.AddDate(0, 1, 0).Format("2006-01-02"))
 	}
 	if v := filters["L2"]; v != nil {
 		labelQuery = fmt.Sprintf("%s Where c.L2 = '%s'", labelQuery, v[0])
@@ -455,6 +455,7 @@ func main() {
 	route.GET("api/labels/*path", getLabel)
 	registerAdminLabelRoutes(route)
 	registerAdminOnBehalfRoutes(route)
+	registerAssetRoutes(route)
 	route.POST("api/expense", postExpense)
 	route.GET("api/expense", getExpense)
 	route.GET("api/income", getIncome)

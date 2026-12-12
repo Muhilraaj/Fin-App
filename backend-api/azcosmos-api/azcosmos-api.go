@@ -18,7 +18,7 @@ func ExecuteQuery(databaseid string, containerid string, queryString string, _ i
 	return result
 }
 
-func ForEachItem(ctx context.Context, databaseID, containerID, query string, parameters []azcosmos.QueryParameter, visit func(map[string]interface{})) error {
+func ForEachItem[T any](ctx context.Context, databaseID, containerID, query string, parameters []azcosmos.QueryParameter, visit func(T)) error {
 	container, err := cosmosContainer(databaseID, containerID)
 	if err != nil {
 		return err
@@ -30,7 +30,7 @@ func ForEachItem(ctx context.Context, databaseID, containerID, query string, par
 			return err
 		}
 		for _, raw := range page.Items {
-			var item map[string]interface{}
+			var item T
 			if err := json.Unmarshal(raw, &item); err != nil {
 				return err
 			}

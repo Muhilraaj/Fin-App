@@ -1,0 +1,13 @@
+{
+  "bindings": [
+    {
+      "authLevel": "anonymous",
+      "type": "httpTrigger",
+      "direction": "in",
+      "name": "req",
+      "route": "analytics",
+      "methods": ["get", "options"]
+    },
+    { "type": "http", "direction": "out", "name": "res" }
+  ]
+}

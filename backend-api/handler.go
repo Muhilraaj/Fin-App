@@ -460,6 +460,7 @@ func main() {
 	route.GET("api/expense", getExpense)
 	route.GET("api/income", getIncome)
 	route.GET("api/monthlyTally", getMonthlyTally)
+	route.GET("api/analytics", getAnalytics)
 	route.POST("api/income", postIncome)
 	expenseMutation := mutateTransaction("Expense", cosmosconfig.ExpenseContainer)
 	incomeMutation := mutateTransaction("Income", cosmosconfig.IncomeContainer)

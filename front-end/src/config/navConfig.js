@@ -4,6 +4,7 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import ConstructionIcon from '@mui/icons-material/Construction';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import QueryStatsIcon from '@mui/icons-material/QueryStats';
 import LabelIcon from '@mui/icons-material/Label';
 import PeopleIcon from '@mui/icons-material/People';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -16,6 +17,7 @@ export const navGroups = [
     label: 'Overview',
     items: [
       { label: 'Home', path: '/page/home', title: 'Home', icon: HomeIcon },
+      { label: 'Analytics', path: '/page/analytics', title: 'Analytics', icon: QueryStatsIcon },
     ],
   },
   {
@@ -72,5 +74,8 @@ export function isNavItemActive(pathname, itemPath) {
 }
 
 export function getHomeShortcutGroups() {
-  return navGroups.filter((group) => group.id !== 'overview');
+  return navGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => item.path !== '/page/home'),
+  })).filter((group) => group.items.length);
 }

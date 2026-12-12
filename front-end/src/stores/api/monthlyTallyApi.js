@@ -13,7 +13,10 @@ export const monthlyTallyApi = createApi({
     getMonthlyTally: builder.query({
       query: (monthYear) => ({ url: '/monthlyTally', params: { monthYear } }),
     }),
+    getAnalytics: builder.query({
+      query: (params) => ({ url: '/analytics', params }),
+    }),
   }),
 });
 
-export const { useGetMonthlyTallyQuery } = monthlyTallyApi;
+export const { useGetMonthlyTallyQuery, useGetAnalyticsQuery } = monthlyTallyApi;

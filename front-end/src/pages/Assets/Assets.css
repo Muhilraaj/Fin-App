@@ -1,0 +1,133 @@
+.asset-dashboard {
+  --ink: #192d36;
+  --muted: #596c75;
+  --line: #dfe6e7;
+  container-type: inline-size;
+  max-width: 1450px;
+  font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  margin-inline: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.asset-controls { max-width: 100%; }
+.asset-controls .MuiTextField-root { width: 230px; min-width: 0; background: white; }
+.asset-controls .MuiButton-root { flex: none; min-height: 40px; text-transform: none; }
+.asset-controls .MuiOutlinedInput-root, .asset-controls .MuiButton-root { border-radius: 9px; }
+.asset-dashboard .gain { color: #087056; }
+.asset-dashboard .loss { color: #b33124; }
+.asset-dashboard h1, .asset-groups h2 {
+  margin: 0;
+  font: 700 clamp(24px, 3cqw, 32px)/1.45 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -.04em;
+}
+.asset-year.analytics { flex: none; margin: 0; container-type: normal; }
+.asset-year select { min-width: 76px; }
+.asset-summary .an-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+.asset-summary .an-net::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 30%;
+  z-index: -1;
+  background: repeating-radial-gradient(ellipse 89% 95% at 100% 125%, transparent 0 6px, #77dcb643 7px, transparent 8px);
+  mask-image: linear-gradient(120deg, transparent 32%, black);
+}
+.asset-chart { display: flex; align-items: center; gap: 6%; margin-top: 12px; }
+.asset-chart svg { width: 36%; max-width: 105px; flex-shrink: 0; }
+.asset-legend { display: grid; gap: 8px; font-size: 13px; flex: 1; }
+.asset-legend > div { display: grid; grid-template-columns: 9px 1fr auto; align-items: center; gap: 7px; }
+.asset-legend i { border-radius: 3px; height: 9px; width: 9px; }
+.asset-groups.an-card { padding: 0; overflow: hidden; }
+.asset-groups h2 { font-size: 18px; letter-spacing: -.025em; padding: 18px 22px; }
+.asset-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) 1fr 1fr .8fr;
+  align-items: center;
+  text-align: right;
+  gap: 14px;
+  border: 0;
+  padding: 16px 22px;
+  color: inherit;
+  background: white;
+  line-height: 1.4;
+  font-size: 16px;
+  font-weight: 600;
+}
+.asset-row > :first-child { text-align: left; }
+.asset-columns { font-size: 13px; color: var(--muted); background: #f8fafb; padding-block: 12px; }
+.asset-group .asset-row, .asset-details { border-top: 1px solid var(--line); }
+.asset-row:is(button):hover, .asset-row[aria-expanded=true] { background: #f2f8f7; }
+.asset-row:focus-visible { outline: 2px solid #138572; outline-offset: -3px; }
+.asset-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.asset-name > svg { transform: rotate(-90deg); color: var(--muted); font-size: 20px; }
+.asset-row[aria-expanded=true] .asset-name > svg { transform: none; }
+.asset-name small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.asset-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, currentColor 12%, white);
+}
+.asset-row.asset-holding { padding: 11px 22px; font-size: 14px; font-weight: 500; }
+.asset-holding .asset-name { padding-left: 32px; }
+.asset-details { overflow-x: auto; padding: 14px 22px 18px; background: #f7f9fa; }
+.asset-history { background: white; }
+.asset-history .MuiTableCell-root { padding: 10px; color: inherit; border-color: var(--line); }
+.asset-history .MuiTableCell-head { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.asset-history .MuiTableCell-alignRight { white-space: nowrap; }
+.asset-history .trade-date p { font-size: 12px; max-width: 440px; margin-top: 3px; }
+
+@container (max-width: 800px) {
+  .asset-controls { width: 100%; }
+  .asset-controls .MuiTextField-root { flex: 1; }
+  .asset-summary .an-summary { grid-template-columns: 1fr 1fr; }
+  .asset-summary .an-net { grid-column: auto; display: block; }
+  .asset-mix { grid-column: 1 / -1; display: flex; align-items: center; gap: 5%; }
+  .asset-chart { margin-top: 0; flex: 1; }
+  .asset-chart svg { max-width: 74px; }
+  .asset-row { font-size: 14px; gap: 10px; }
+  .asset-details { padding: 12px; }
+  .asset-history, .asset-history thead, .asset-history tbody { display: block; }
+  .asset-history tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 8px; }
+  .asset-history .MuiTableCell-root { border: none; padding: 3px; font-size: 13px; text-align: left; }
+  .asset-history .MuiTableCell-head:not(:first-child) { display: none; }
+  .asset-history .trade-date, .asset-history .MuiTableCell-head:first-child { grid-column: 1 / -1; }
+  .asset-history [data-label]::before { display: block; content: attr(data-label); font-size: 12px; color: var(--muted); }
+}
+@container (max-width: 620px) {
+  .asset-controls { flex-wrap: wrap; }
+  .asset-controls .MuiTextField-root { order: 1; flex-basis: 100%; }
+  .asset-controls .MuiButton-root { margin-left: auto; }
+  .asset-annual .asset-quantity::before { content: 'Net '; }
+  .asset-annual .asset-cost::before { content: 'Bought '; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .asset-mix { display: block; padding: 14px; }
+  .asset-chart { margin-top: 8px; }
+  .asset-groups h2 { padding: 14px 16px; }
+  .asset-row.asset-columns { display: none; }
+  .asset-group:first-of-type > .asset-type { border: none; }
+  .asset-row.asset-type, .asset-row.asset-holding {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 14px 12px;
+  }
+  .asset-name { gap: 6px; }
+  .asset-icon { width: 29px; height: 29px; border-radius: 8px; }
+  .asset-icon svg { font-size: 19px; }
+  .asset-holding .asset-name { padding-left: 12px; }
+  .asset-cost { grid-column: 2; grid-row: 1; }
+  .asset-quantity, .asset-profit { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .asset-quantity { text-align: left; padding-left: 26px; }
+  .asset-holding .asset-quantity { padding-left: 38px; }
+  .asset-profit::before { content: 'P/L '; }
+  .asset-summary .an-metric strong { margin: 9px 0; font-size: clamp(15px, 4.7cqw, 22px); }
+}
+@container (max-width: 340px) {
+  .asset-year .an-picker > svg { display: none; }
+  .asset-controls .MuiButton-root { padding-inline: 10px; }
+  .asset-summary .an-metric { padding: 10px; }
+  .asset-annual .asset-cost::before { display: block; }
+}

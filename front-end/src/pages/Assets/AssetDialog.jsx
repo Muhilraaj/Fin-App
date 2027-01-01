@@ -46,7 +46,7 @@ function decimal(value, places) {
   return digits.slice(0, -places) + (fraction ? '.' + fraction : '');
 }
 
-export default function AssetDialog({ asset, assets, trade, version, type = 'buy', labels, users, close }) {
+export default function AssetDialog({ asset, assets, trade, version, type = 'buy', labels, users, close, selectedQuantity }) {
   const buy = type === 'buy';
   const [fields, setFields] = useState(() => ({
     id: trade?.id || window.crypto.randomUUID(), type,
@@ -133,7 +133,12 @@ export default function AssetDialog({ asset, assets, trade, version, type = 'buy
             );
           })}
           {matches.length > 1 && <Alert severity="warning">Several holdings match. Open the one you want and select Buy.</Alert>}
-          {target && <Typography variant="body2">{target.name} · {quantity(target.quantityMicros, unit)} held</Typography>}
+          {target && (!buy && selectedQuantity != null && selectedQuantity !== target.quantityMicros ? (
+            <Alert severity="warning">
+              {target.name} · Selected recipients hold {quantity(selectedQuantity, unit)} of {quantity(target.quantityMicros, unit)}.
+              {' '}Sales apply to the combined holding and cannot be assigned to a recipient.
+            </Alert>
+          ) : <Typography variant="body2">{target.name} · {quantity(target.quantityMicros, unit)} held</Typography>)}
           {!matches.length && selected.active && <Typography variant="body2">This purchase starts a new holding. Matching purchases share an average cost.</Typography>}
           {!matches.length && !selected.active && <Alert severity="warning">Enable this asset type in Settings to start a new holding.</Alert>}
         </>}

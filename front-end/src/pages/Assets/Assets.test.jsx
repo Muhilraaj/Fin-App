@@ -232,24 +232,32 @@ test('compares holdings, totals only money and expands the selected history', ()
   expect(history).not.toBeInTheDocument();
 });
 
-test('defaults to Self and filters whole holdings by purchase recipient', () => {
-  const familyBuy = { ...asset.trades[0], id: 'family-buy', onBehalfId: 'family' };
+test('defaults to Self and filters purchases within a shared holding', () => {
+  const familyBuy = { ...asset.trades[0], id: 'family-buy', onBehalfId: 'family', quantityMicros: 2000000, cashPaise: 5000 };
   const familyOnly = { ...asset, id: 'family-only', name: 'Silver', costPaise: 5000, trades: [familyBuy] };
   const unassigned = { ...asset, id: 'legacy', name: 'Legacy bond', trades: [{ ...familyBuy, onBehalfId: undefined }] };
-  useGetAssetsQuery.mockReturnValue({ data: [{ ...asset, trades: [...asset.trades, familyBuy] }, familyOnly, unassigned] });
+  const shared = { ...asset, quantityMicros: 3250000, costPaise: 16000, trades: [...asset.trades, familyBuy] };
+  useGetAssetsQuery.mockReturnValue({ data: [shared, familyOnly, unassigned] });
   render(<Assets />);
   const holdings = within(screen.getByRole('table', { name: 'Asset holdings' }));
   expect(screen.getByRole('combobox', { name: 'Filter by on-behalf' })).toHaveTextContent('Self');
   expect(holdings.getByRole('columnheader', { name: 'On behalf of' })).toBeInTheDocument();
-  expect(holdings.getByRole('row', { name: /Gold/ })).toHaveTextContent('Self, Family');
+  const goldRow = holdings.getByRole('row', { name: /Gold/ });
+  expect(goldRow).not.toHaveTextContent('Family');
+  expect(goldRow).toHaveTextContent('1.25 g');
   expect(holdings.queryByRole('row', { name: /Silver/ })).not.toBeInTheDocument();
   click('Transaction history for Gold');
   const history = within(screen.getByRole('table', { name: 'Transaction history for Gold' }));
   expect(history.getByRole('cell', { name: 'Self' })).toBeInTheDocument();
-  expect(history.getByRole('cell', { name: 'Family' })).toBeInTheDocument();
+  expect(history.queryByText('Family')).not.toBeInTheDocument();
   select('Filter by on-behalf', 'Family');
+  expect(history.queryByText('Self')).not.toBeInTheDocument();
+  expect(goldRow).toHaveTextContent('2 g');
   expect(holdings.getByRole('row', { name: /Silver/ })).toBeInTheDocument();
-  expect(holdings.getByRole('row', { name: /Shown holdings total/ })).toHaveTextContent('₹160.00');
+  expect(holdings.getByRole('row', { name: /Shown holdings total/ })).toHaveTextContent('₹100.00');
+  select('Filter by on-behalf', 'All recipients');
+  expect(goldRow).toHaveTextContent('Self, Family');
+  expect(goldRow).toHaveTextContent('3.25 g');
   select('Filter by on-behalf', 'Unassigned');
   expect(holdings.getByRole('row', { name: /Legacy bond/ })).toBeInTheDocument();
   expect(holdings.queryByRole('row', { name: /Silver/ })).not.toBeInTheDocument();

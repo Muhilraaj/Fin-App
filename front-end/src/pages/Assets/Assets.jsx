@@ -29,7 +29,7 @@ function DeleteTrade({ asset, trade, version, eligible, close }) {
       <Typography fontWeight={600}>{asset.name} · {quantity(trade.quantityMicros, asset.unit)} · {trade.timestamp} IST</Typography>
       <Typography>
         This also deletes the linked {buy ? 'expense' : 'income'} of {money(trade.cashPaise)}.
-        {asset.trades.length === 1 && ' This is the last transaction, so the holding will be removed.'}
+        {(asset.totalTrades ?? asset.trades.length) === 1 && ' This is the last transaction, so the holding will be removed.'}
       </Typography>
       {error ? <Alert severity="error">{error.data?.error || 'Could not confirm deletion. Check the asset history.'}</Alert>
         : !eligible && <Alert severity="warning">This transaction is no longer available to delete.</Alert>}
@@ -119,6 +119,7 @@ function PendingTrade({ asset }) {
 
 function HoldingRow({ asset, label, recipients, recipientName, onTrade }) {
   const [expanded, setExpanded] = useState(false);
+  const showPending = asset.pending && !asset.hidePending;
   return (
     <>
       <TableRow hover>
@@ -134,8 +135,8 @@ function HoldingRow({ asset, label, recipients, recipientName, onTrade }) {
           )}
         </TableCell>
         <TableCell>{recipients.join(', ')}</TableCell>
-        <TableCell align="right">{quantity(asset.quantityMicros, asset.unit)}</TableCell>
-        <TableCell align="right">{money(asset.costPaise)}</TableCell>
+        <TableCell align="right">{asset.quantityMicros == null ? '—' : quantity(asset.quantityMicros, asset.unit)}</TableCell>
+        <TableCell align="right">{asset.costPaise == null ? '—' : money(asset.costPaise)}</TableCell>
         <ProfitCell amount={asset.profitPaise} />
         <TableCell align="right">
           {asset.pending ? <Typography variant="body2" color="warning.dark">Pending</Typography> : (
@@ -146,11 +147,11 @@ function HoldingRow({ asset, label, recipients, recipientName, onTrade }) {
           )}
         </TableCell>
       </TableRow>
-      {(asset.pending || expanded) && (
+      {(showPending || expanded) && (
         <TableRow>
           <TableCell colSpan={6} sx={{ bgcolor: 'grey.50', py: 1.5 }}>
-            {asset.pending && <PendingTrade asset={asset} />}
-            {expanded && <History asset={asset} onTrade={onTrade} recipientName={recipientName} />}
+            {showPending && <PendingTrade asset={asset} />}
+            {expanded && !!asset.trades.length && <History asset={asset} onTrade={onTrade} recipientName={recipientName} />}
           </TableCell>
         </TableRow>
       )}
@@ -179,11 +180,28 @@ export default function Assets() {
   const recipientName = (trade) => names.get(recipientKey(trade));
 
   const visible = (assets || []).map((asset) => {
-    const recipients = new Set(asset.trades.filter((trade) => trade.type === 'buy').map(recipientKey));
-    if (asset.pending?.type === 'buy') recipients.add(recipientKey(asset.pending));
+    const buys = asset.trades.filter((trade) => trade.type === 'buy');
+    const recipients = new Set(buys.map(recipientKey));
+    const pendingRecipient = asset.pending?.type === 'buy' && recipientKey(asset.pending);
+    if (pendingRecipient) recipients.add(pendingRecipient);
     if (!recipients.size) recipients.add(UNASSIGNED);
-    return { asset, recipients };
-  }).filter(({ recipients }) => filter === ALL || recipients.has(filter));
+    if (filter !== ALL && !recipients.has(filter)) return null;
+    if (filter === ALL || recipients.size === 1) return { asset, recipients };
+
+    const trades = buys.filter((trade) => recipientKey(trade) === filter);
+    // A pending purchase for someone else doesn't change the current owner's balance.
+    if (trades.length === buys.length) return { asset: { ...asset, hidePending: true }, recipients: [filter] };
+    // Sales have no recipient, so a shared balance is only known for the whole holding.
+    const sharedSale = trades.length > 0 && buys.length !== asset.trades.length;
+    const filtered = {
+      ...asset, trades, totalTrades: asset.trades.length, hidePending: pendingRecipient !== filter,
+      quantityMicros: sharedSale ? null : trades.reduce((sum, trade) => sum + trade.quantityMicros, 0),
+      costPaise: sharedSale ? null : trades.reduce((sum, trade) => sum + trade.cashPaise, 0),
+      profitPaise: sharedSale ? null : 0,
+    };
+    return { asset: filtered, recipients: [filter] };
+  }).filter(Boolean);
+  const hasSharedSales = visible.some(({ asset }) => asset.costPaise == null);
   const total = (field) => visible.reduce((sum, { asset }) => sum + asset[field], 0);
   return (
     <Stack spacing={2.5} sx={{
@@ -238,8 +256,8 @@ export default function Assets() {
               <TableFooter sx={{ bgcolor: '#f0f7f4', '& .MuiTableCell-root': { fontSize: 14, fontWeight: 600, border: 0 } }}>
                 <TableRow>
                   <TableCell component="th" scope="row" colSpan={3}>{filter === ALL ? 'Portfolio total' : 'Shown holdings total'}</TableCell>
-                  <TableCell align="right">{money(total('costPaise'))}</TableCell>
-                  <ProfitCell amount={total('profitPaise')} />
+                  <TableCell align="right">{hasSharedSales ? '—' : money(total('costPaise'))}</TableCell>
+                  <ProfitCell amount={hasSharedSales ? null : total('profitPaise')} />
                   <TableCell />
                 </TableRow>
               </TableFooter>
@@ -247,7 +265,7 @@ export default function Assets() {
           </TableContainer>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
             Holding cost uses average purchase prices including fees. Realised profit or loss includes all completed sales.
-            {filter !== ALL && ' The filter shows full holdings, including all purchases and sales in shared holdings.'}
+            {hasSharedSales && ' Select All recipients to see balances for shared holdings with sales.'}
           </Typography>
         </Box>
       ) : assets.length ? (
